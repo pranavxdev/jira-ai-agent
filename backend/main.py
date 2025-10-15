@@ -45,6 +45,29 @@ SERVER_JIRA_URL = os.getenv("JIRA_URL")
 SERVER_JIRA_EMAIL = os.getenv("JIRA_USER_EMAIL")
 SERVER_JIRA_TOKEN = os.getenv("JIRA_API_TOKEN")
 
+# --- Pydantic Models ---
+class EpicInput(BaseModel):
+    epic_key: Optional[str] = None
+    manual_input: Optional[str] = None
+
+class TestCase(BaseModel):
+    test_case_id: str = Field(..., description="Unique ID: TC-X.Y")
+    preconditions: str
+    test_steps: str
+    expected_results: str
+
+class UserStory(BaseModel):
+    title: str = Field(..., description="Concise user story title (As a user...)")
+    description: str
+    acceptance_criteria: str
+    story_points: int
+    test_cases: List[TestCase] 
+
+class GenerationResponse(BaseModel):
+    epic_summary: str
+    user_stories: List[UserStory]
+
+
 # --- JIRA UTILITIES --- 
 
 def extract_text_from_adf(adf_content: dict) -> str:
