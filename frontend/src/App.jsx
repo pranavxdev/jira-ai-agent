@@ -1,4 +1,3 @@
-// frontend/src/App.jsx (STABILIZED CODE - Simplified Jira Input)
 import React, { useState } from 'react';
 import { Loader2, Sparkles, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 // NOTE: Ensure your project structure allows for this relative import.
