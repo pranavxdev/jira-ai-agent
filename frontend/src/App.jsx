@@ -170,6 +170,21 @@ export default function AIJiraAgent() {
               <h2 className="text-xl text-zinc-100 mt-2">{results.epic_summary}</h2>
             </div>
 
+            <div className="flex justify-end gap-3 mb-6 p-4 bg-zinc-900 rounded-lg border border-zinc-800">
+              <button
+                  onClick={() => downloadFile('jira_stories_export.json', JSON.stringify(results.user_stories, null, 2), 'application/json')}
+                  className="px-4 py-2 bg-zinc-800 text-zinc-100 text-xs rounded hover:bg-zinc-700 transition-colors"
+              >
+                  Export as JSON
+              </button>
+              <button
+                  onClick={() => downloadFile('jira_stories_export.csv', convertToCSV(results.user_stories), 'text/csv;charset=utf-8;')}
+                  className="px-4 py-2 bg-zinc-800 text-zinc-100 text-xs rounded hover:bg-zinc-700 transition-colors"
+              >
+                  Export as CSV
+              </button>
+            </div>
+
             {/* User Stories */}
             <div className="bg-zinc-900 rounded-lg border border-zinc-800 overflow-hidden">
               <div className="p-6 border-b border-zinc-800">
