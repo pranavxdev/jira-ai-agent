@@ -273,3 +273,52 @@ export default function AIJiraAgent() {
     </div>
   );
 }
+
+// --- CSV/JSON Export Utility Functions ---
+
+// Helper function to convert JSON array to CSV string
+const convertToCSV = (arr) => {
+    if (!arr || arr.length === 0) return '';
+    
+    // Get headers from the first object, including nested test case fields
+    const headers = [];
+    const complexHeaders = ['test_case_id', 'preconditions', 'test_steps', 'expected_results'];
+
+    // Get flat story headers
+    Object.keys(arr[0]).forEach(key => {
+        if (key !== 'test_cases') {
+            headers.push(key);
+        }
+    });
+
+    // Add test case headers (assuming 2 TCs max for a simpler structure)
+    headers.push('TC1_Preconditions', 'TC1_Steps', 'TC1_Results');
+    headers.push('TC2_Preconditions', 'TC2_Steps', 'TC2_Results');
+
+
+    const csvContent = arr.map(row => {
+        const rowData = [];
+        
+        // Add story data
+        headers.slice(0, headers.length - 6).forEach(key => {
+            rowData.push(`"${String(row[key]).replace(/"/g, '""').replace(/\n/g, ' | ')}"`);
+        });
+
+        // Add test case data (flattened)
+        const tcs = row.test_cases || [];
+        for (let i = 0; i < 2; i++) {
+            const tc = tcs[i] || {};
+            rowData.push(`"${String(tc.preconditions || '').replace(/"/g, '""')}"`);
+            rowData.push(`"${String(tc.test_steps || '').replace(/"/g, '""').replace(/\n/g, ' | ')}"`);
+            rowData.push(`"${String(tc.expected_results || '').replace(/"/g, '""')}"`);
+        }
+        
+        return rowData.join(',');
+    });
+
+    // Final header row
+    const headerRow = headers.slice(0, headers.length - 6).join(',') + 
+                      ',TC1_Preconditions,TC1_Steps,TC1_Results,TC2_Preconditions,TC2_Steps,TC2_Results';
+
+    return [headerRow].concat(csvContent).join('\n');
+};
