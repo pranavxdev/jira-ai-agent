@@ -24,3 +24,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# --- SERVER-SIDE JIRA CONFIGURATION ---
+SERVER_JIRA_URL = os.getenv("JIRA_URL")
+SERVER_JIRA_EMAIL = os.getenv("JIRA_USER_EMAIL")
+SERVER_JIRA_TOKEN = os.getenv("JIRA_API_TOKEN")
