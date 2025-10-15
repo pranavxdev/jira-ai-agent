@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, Sparkles, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, Sparkles, FileText, CheckCircle2, AlertCircle, Download } from 'lucide-react';
 // NOTE: Ensure your project structure allows for this relative import.
 
 export default function AIJiraAgent() {
@@ -170,19 +170,28 @@ export default function AIJiraAgent() {
               <h2 className="text-xl text-zinc-100 mt-2">{results.epic_summary}</h2>
             </div>
 
-            <div className="flex justify-end gap-3 mb-6 p-4 bg-zinc-900 rounded-lg border border-zinc-800">
-              <button
-                  onClick={() => downloadFile('jira_stories_export.json', JSON.stringify(results.user_stories, null, 2), 'application/json')}
-                  className="px-4 py-2 bg-zinc-800 text-zinc-100 text-xs rounded hover:bg-zinc-700 transition-colors"
-              >
-                  Export as JSON
-              </button>
-              <button
-                  onClick={() => downloadFile('jira_stories_export.csv', convertToCSV(results.user_stories), 'text/csv;charset=utf-8;')}
-                  className="px-4 py-2 bg-zinc-800 text-zinc-100 text-xs rounded hover:bg-zinc-700 transition-colors"
-              >
-                  Export as CSV
-              </button>
+            <div className="flex justify-between gap-3 mb-6 py-4 px-6 bg-zinc-900 rounded-lg border border-zinc-800">
+              
+              <div className='flex gap-2 items-center text-zinc-400'>
+                <Download className='w-5 h-5'/>
+                <h2>Export Options</h2>
+              </div>
+              
+              <div className='flex gap-4'>
+                <button
+                    onClick={() => downloadFile('jira_stories_export.json', JSON.stringify(results.user_stories, null, 2), 'application/json')}
+                    className="px-4 py-2 bg-zinc-800 text-zinc-100 text-xs rounded hover:bg-zinc-700 transition-colors"
+                >
+                    Export as JSON
+                </button>
+                <button
+                    onClick={() => downloadFile('jira_stories_export.csv', convertToCSV(results.user_stories), 'text/csv;charset=utf-8;')}
+                    className="px-4 py-2 bg-zinc-800 text-zinc-100 text-xs rounded hover:bg-zinc-700 transition-colors"
+                >
+                    Export as CSV
+                </button>
+              </div>
+
             </div>
 
             {/* User Stories */}
