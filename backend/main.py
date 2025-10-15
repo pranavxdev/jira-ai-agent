@@ -47,6 +47,7 @@ def extract_text_from_adf(adf_content: dict) -> str:
                 traverse(item)
     traverse(adf_content)
     return ' '.join(text_parts)
+
 def extract_epic_from_jira(epic_key: str) -> Dict[str, str]:
     """Fetch epic details from Jira using server-side credentials."""
     try:
@@ -72,3 +73,40 @@ def extract_epic_from_jira(epic_key: str) -> Dict[str, str]:
     except requests.exceptions.RequestException as e:
         raise HTTPException(status_code=response.status_code if 'response' in locals() else 500, 
                             detail=f"Jira API Error: {str(e)} - Check backend .env settings.")
+    
+# --- API ENDPOINTS ---
+@app.get("/health")
+def health_check():
+    return {"status": "healthy", "model": GEMINI_MODEL_NAME}
+
+@app.post("/generate", response_model=GenerationResponse)
+async def generate_stories_and_tests(input_data: EpicInput):
+    """Main endpoint to generate user stories and test cases"""
+    
+    if gemini_client is None:
+         raise HTTPException(status_code=503, detail="AI Model is not ready/failed to load on startup.")
+
+    # 1. Get epic text
+    if input_data.epic_key:
+        # Use server-side credentials
+        epic_data = extract_epic_from_jira(input_data.epic_key)
+        epic_summary = epic_data['summary']
+        epic_description = epic_data['description']
+    elif input_data.manual_input:
+        epic_summary = "Manual Epic Input"
+        epic_description = input_data.manual_input
+    else:
+        raise HTTPException(status_code=400, detail="Provide either epic_key or manual_input")
+    
+    # 2. Call the Gemini Generator
+    print("Generating user stories and test cases with Gemini...")
+    user_stories = generate_stories_and_tests_gemini(epic_summary, epic_description)
+    
+    return GenerationResponse(
+        epic_summary=epic_summary,
+        user_stories=user_stories
+    )
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
