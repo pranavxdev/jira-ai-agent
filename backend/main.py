@@ -25,6 +25,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# --- LLM CONFIGURATION & LOADING (Gemini) ---
+GEMINI_MODEL_NAME = "gemini-2.5-flash"
+
+print(f"Initializing Gemini Client with model {GEMINI_MODEL_NAME}...")
+try:
+    # Client reads GEMINI_API_KEY from environment variable
+    if not os.getenv("GEMINI_API_KEY"):
+        raise ValueError("GEMINI_API_KEY environment variable not set.")
+        
+    gemini_client = genai.Client()
+    print("Gemini Client initialized successfully!")
+except Exception as e:
+    print(f"CRITICAL ERROR: Failed to initialize Gemini Client. Error: {e}")
+    gemini_client = None
+
 # --- SERVER-SIDE JIRA CONFIGURATION ---
 SERVER_JIRA_URL = os.getenv("JIRA_URL")
 SERVER_JIRA_EMAIL = os.getenv("JIRA_USER_EMAIL")
