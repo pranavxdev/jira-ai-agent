@@ -1,0 +1,9 @@
+# .gitignore
+
+# Python environment files
+venv/
+__pycache__/
+*.pyc
+
+#environment variables
+.env
