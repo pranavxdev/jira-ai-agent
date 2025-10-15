@@ -111,7 +111,93 @@ def extract_epic_from_jira(epic_key: str) -> Dict[str, str]:
     except requests.exceptions.RequestException as e:
         raise HTTPException(status_code=response.status_code if 'response' in locals() else 500, 
                             detail=f"Jira API Error: {str(e)} - Check backend .env settings.")
+
+
+
+# --- AI GENERATION (Gemini Logic) ---
+def generate_stories_and_tests_gemini(epic_summary: str, epic_description: str) -> List[UserStory]:
+    """Generate ALL structured output using Gemini in a single API call."""
+    if gemini_client is None:
+         raise HTTPException(status_code=503, detail="Gemini Client failed to load on startup.")
+
+    # 1. Define the STRICT output schema required 
+    json_schema_definition = {
+        "type": "object",
+        "properties": {
+            "user_stories": {
+                "type": "array",
+                "description": "List of 4 generated User Stories.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string", "description": "Concise user story title (As a [user], I want...)"},
+                        "description": {"type": "string", "description": "Detailed description of the user story's goal."},
+                        "acceptance_criteria": {"type": "string", "description": "Acceptance criteria in Given/When/Then format. Use '\\n' for line breaks."},
+                        "story_points": {"type": "integer", "description": "Story points estimate (1, 2, 3, 5, or 8)."},
+                        "test_cases": {
+                            "type": "array",
+                            "description": "List of 2 test cases for this story.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "test_case_id": {"type": "string", "description": "Unique ID: TC-X.Y (e.g., TC-1.1)"},
+                                    "preconditions": {"type": "string", "description": "Preconditions needed to test."},
+                                    "test_steps": {"type": "string", "description": "Numbered steps for testing. Use '\\n' for line breaks."},
+                                    "expected_results": {"type": "string", "description": "Expected outcome. Use '\\n' for line breaks."}
+                                },
+                                "required": ["test_case_id", "preconditions", "test_steps", "expected_results"]
+                            }
+                        }
+                    },
+                    "required": ["title", "description", "acceptance_criteria", "story_points", "test_cases"]
+                }
+            }
+        },
+        "required": ["user_stories"]
+    }
+
+    # 2. Construct the Prompt
+    system_prompt = (
+        "You are an expert Agile Business Analyst and Test Engineer. Your ONLY task is to break down the Epic "
+        "into exactly 4 User Stories and generate 2 detailed test cases for EACH story. "
+        "You must output ONLY a valid JSON object that strictly adheres to the provided schema."
+    )
     
+    user_prompt = (
+        f"Epic Title: {epic_summary}\n"
+        f"Epic Description: {epic_description}\n"
+        f"Generate the output now. User Story descriptions must use the 'As a [user], I want [action]' format."
+    )
+
+    # 3. Generate Content
+    try:
+        response = gemini_client.models.generate_content(
+            model=GEMINI_MODEL_NAME,
+            contents=[user_prompt],
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                response_mime_type="application/json", # CRITICAL: Enforce JSON output
+                response_schema=json_schema_definition, # Provide the schema
+                temperature=0.5
+            )
+        )
+
+        data = json.loads(response.text)
+
+        if not isinstance(data.get('user_stories'), list):
+            raise ValueError("Gemini output missing 'user_stories' list.")
+            
+        final_stories = [UserStory(**story_data) for story_data in data['user_stories']]
+        
+        return final_stories
+
+    except APIError as e:
+        raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gemini Generation Failed: {str(e)}")
+
+
+
 # --- API ENDPOINTS ---
 @app.get("/health")
 def health_check():
